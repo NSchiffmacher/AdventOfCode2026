@@ -1,3 +1,3 @@
-# Advent of Code 20XX
+# Advent of Code 2026
 
-Rust solutions to the [Advent of Code 20XX](https://adventofcode.com/20XX).
+Rust solutions to the [Advent of Code 2026](https://adventofcode.com/2026).
