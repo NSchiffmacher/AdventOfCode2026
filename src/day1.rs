@@ -6,32 +6,28 @@ use std::io::{self, Write};
 use itertools::Itertools;
 
 pub struct Solution {
-    ids: Vec<usize>,
+    occurences: HashMap<u32, i32>,
 }
 
 impl Solution {
     pub fn init() -> Self {
-        let mut lines = Vec::new();
-        for line in read_to_string("inputs/day1.txt").unwrap().lines() {
-            lines.push(line.to_string());
-        }
-
-        Self {
-            ids: lines.iter().map(|s| s.parse().unwrap()).collect()
-        }
-    }
-
-    fn part1(&mut self) {
         let mut occurences = HashMap::new();
-        for id in &self.ids {
+        for line in read_to_string("inputs/day1.txt").unwrap().lines() {
+            let id = line.parse().unwrap();
             occurences.entry(id).and_modify(|occ| { *occ += 1 }).or_insert(1);
         }
 
-        println!("{:?}", occurences.iter().sorted_by_key(|(_k, v)| -*v).take(3).map(|(k, _v)| **k).product::<usize>());
+        Self {
+            occurences
+        }
     }
 
-    fn part2(&mut self) {
+    fn part1(&mut self) -> u32 {
+        self.occurences.iter().sorted_by_key(|(_k, v)| -**v).take(3).map(|(k, _v)| *k).product::<u32>()
+    }
 
+    fn part2(&mut self) -> u32 {
+        self.occurences.iter().sorted_by_key(|(_k, v)| **v).take(3).map(|(k, _v)| *k).product::<u32>()
     }
 
     pub fn solve(&mut self) {
