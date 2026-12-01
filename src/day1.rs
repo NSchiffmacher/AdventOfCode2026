@@ -1,3 +1,4 @@
+use std::collections::{BTreeMap, HashMap};
 use std::fs::read_to_string;
 use std::io::{self, Write};
 
@@ -5,7 +6,7 @@ use std::io::{self, Write};
 use itertools::Itertools;
 
 pub struct Solution {
-    lines: Vec<String>,
+    ids: Vec<usize>,
 }
 
 impl Solution {
@@ -16,12 +17,17 @@ impl Solution {
         }
 
         Self {
-            lines,
+            ids: lines.iter().map(|s| s.parse().unwrap()).collect()
         }
     }
 
     fn part1(&mut self) {
+        let mut occurences = HashMap::new();
+        for id in &self.ids {
+            occurences.entry(id).and_modify(|occ| { *occ += 1 }).or_insert(1);
+        }
 
+        println!("{:?}", occurences.iter().sorted_by_key(|(_k, v)| -*v).take(3).map(|(k, _v)| **k).product::<usize>());
     }
 
     fn part2(&mut self) {
