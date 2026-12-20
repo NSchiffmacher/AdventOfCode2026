@@ -65,53 +65,45 @@ impl Solution {
     fn part1(&mut self) -> usize{
         let mut result = 0;
         for line in &self.lines {
-            result += Self::find_pattern(line).expect("All barcodes should be solvable").len();
+            result += Self::find_pattern_length(line).expect("All barcodes should be solvable");
         }
         result
     }
 
-    pub fn find_pattern(target: &str) -> Option<String> {
-        Self::find_pattern_impl("", target)
+    fn part2(&mut self) -> usize {
+        let mut complete_barcode = self.lines.join("");
+        Self::find_pattern_length(&complete_barcode).expect("All barcodes should be solvable")
     }
 
-    fn find_pattern_impl(current_instructions: &str, target: &str) -> Option<String> {
-        // We could improve the implem by reducing the search space
-        // ie. reducing ['r', 'o', 'y', 'g', 'b', 'v']
-
-        if Self::can_print(current_instructions, target) {
-            return Some(current_instructions.to_string());
-        }
-
-        if current_instructions.len() >= target.len() {
-            return None;
-        }
-
-        // We can't print: fetch the next possible instruction
-        let mut possibilities = Vec::new();
-        match &target[current_instructions.len()..(current_instructions.len() + 1)] {
-            "?" => {
-                possibilities.extend(['r', 'o', 'y', 'g', 'b', 'v']);
-            },
-            c => {
-                possibilities.push(c.chars().next().unwrap());
+    pub fn find_pattern_length(target: &str) -> Option<usize> {
+        for pattern_size in 1..=target.len() {
+            if Self::find_pattern_length_impl(pattern_size, target) {
+                return Some(pattern_size);
             }
         }
-
-        let mut best: Option<String> = None;
-        for p in possibilities {
-            if let Some(result) = Self::find_pattern_impl(&format!("{}{}", current_instructions, p), target) {
-                if best.is_none() || best.as_ref().unwrap().len() > result.len() {
-                    best = Some(result);
+        None
+    }
+    
+    fn find_pattern_length_impl(pattern_size: usize, target: &str) -> bool {
+        let chars = target.chars().collect::<Vec<_>>();
+        let mut pattern = chars.iter().take(pattern_size).cloned().collect::<Vec<_>>();
+        chars
+            .iter()
+            .enumerate()
+            .all(|(i, &c)| {
+                let pattern_char = pattern[i % pattern_size];
+                match pattern_char {
+                    '?' if c == '?' => true,
+                    '?' if c != '?' => {
+                        pattern[i % pattern_size] = c;
+                        true
+                    },
+                    _ => c == '?' || c == pattern_char
                 }
-            }
-        }
-
-        best
+            })
     }
 
-    fn part2(&mut self) {
-
-    }
+    
 
     pub fn solve(&mut self) {
         println!("========= DAY 4 ========");
@@ -155,10 +147,10 @@ mod tests {
     }
 
     #[test]
-    fn test_find_pattern() {
-        assert_eq!(Solution::find_pattern("o??v???y").expect("Should not be none").len(), 5);
-        assert_eq!(Solution::find_pattern("??bg?v??").expect("Should not be none").len(), 4);
-        assert_eq!(Solution::find_pattern("??b?????").expect("Should not be none").len(), 1);
-        assert_eq!(Solution::find_pattern("???").expect("Should not be none").len(), 1);
+    fn test_find_pattern_length() {
+        assert_eq!(Solution::find_pattern_length("o??v???y"), Some(5));
+        assert_eq!(Solution::find_pattern_length("??bg?v??"), Some(4));
+        assert_eq!(Solution::find_pattern_length("??b?????"), Some(1));
+        assert_eq!(Solution::find_pattern_length("???"), Some(1));
     }
 }
