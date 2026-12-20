@@ -1,3 +1,4 @@
+use std::collections::{HashSet, VecDeque};
 use std::fs::read_to_string;
 use std::io::{self, Write};
 use std::str::FromStr;
@@ -24,14 +25,15 @@ pub enum Instructions {
 
 impl Instructions {
     pub fn apply(&self, input: T) -> T {
-        match self {
+        let result = match self {
             Instructions::Append(x) => input * 10 + x,
             Instructions::Multiply(x) => input * x,
             Instructions::Divide(x) => num::Integer::div_floor(&input, x),
             Instructions::Replace(x, y) => input.to_string().replace(*x, &y.to_string()).parse::<T>().unwrap(),
             Instructions::Oct => format!("{:o}", input).parse::<T>().unwrap(),
             Instructions::Bksp => num::Integer::div_floor(&input, &10),
-        }
+        };
+        if result > 9999 { input } else { result }
     }
 }
 
@@ -96,8 +98,21 @@ impl Solution {
             .sum()
     }
 
-    fn part2(&mut self) {
+    fn part2(&mut self) -> T {
+        let mut seen = HashSet::new();
+        let mut queue = VecDeque::new(); 
+        queue.push_back(0);
 
+        while let Some(value) = queue.pop_front() {
+            for instruction in &self.buttons {
+                let new_value = instruction.apply(value);
+                if !seen.contains(&new_value) {
+                    seen.insert(new_value);
+                    queue.push_back(new_value);
+                }
+            }
+        }
+        seen.iter().sum()
     }
 
     pub fn solve(&mut self) {
