@@ -1,27 +1,53 @@
+use std::collections::{HashMap, HashSet};
 use std::fs::read_to_string;
 use std::io::{self, Write};
 
 #[allow(unused_imports)]
 use itertools::Itertools;
 
+pub type Id = usize;
 pub struct Solution {
-    lines: Vec<String>,
+    wires: HashMap<Id, Vec<Id>>,
 }
 
 impl Solution {
     pub fn init() -> Self {
-        let mut lines = Vec::new();
+        let mut wires = HashMap::new();
         for line in read_to_string("inputs/day6.txt").unwrap().lines() {
-            lines.push(line.to_string());
+            let (origin, dests) = line.split_once("-").unwrap();
+            let origin = origin.parse::<Id>().unwrap();
+            let dests = dests.split(",").map(|s| s.parse::<Id>().unwrap()).collect::<Vec<_>>();
+
+            for dest in dests {
+                wires.entry(origin).or_insert_with(Vec::new).push(dest);
+                wires.entry(dest).or_insert_with(Vec::new).push(origin);
+            }
         }
 
         Self {
-            lines,
+            wires,
         }
     }
 
-    fn part1(&mut self) {
+    fn part1(&mut self) -> Id {
+        let mut remaining = self.wires.keys().copied().collect::<HashSet<_>>();
+        while remaining.len() > 1 {
+            let new_remaining = remaining
+                .iter()
+                .copied()
+                .filter(|r| {
+                    self.wires
+                        .get(r)
+                        .unwrap()
+                        .iter()
+                        .filter(|&&d| remaining.contains(&d))
+                        .count() == 4
+                })
+                .collect();
+            remaining = new_remaining;
+        }
 
+        *remaining.iter().next().unwrap()
     }
 
     fn part2(&mut self) {
