@@ -7,9 +7,10 @@ use regex::regex;
 #[allow(unused_imports)]
 use itertools::Itertools;
 
-use crate::day7::Location::Absolute;
+use z3::{SatResult, Solver};
+use z3::ast::{Ast, Bool, Int, Real};
 
-pub type T = isize;
+pub type T = i32;
 pub type Coord = (T, T);
 pub type Label = String;
 
@@ -20,6 +21,7 @@ pub enum Location {
     Between(Label, Label),
 }
 
+#[derive(Clone)]
 pub struct NamedLocation {
     pub label: Label,
     pub location: Location,
@@ -66,6 +68,10 @@ impl Map {
         }
     }
 
+    pub fn get(&self, label: &Label) -> Option<Location> {
+        self.locations.get(label).cloned()
+    }
+
     pub fn add(&mut self, location: NamedLocation) {
         self.locations.insert(location.label, location.location);
     }
@@ -92,19 +98,23 @@ impl Map {
 }
 
 pub struct Solution {
-    map: Map
+    map: Map, // Keep the solution that was found for part 1.
+    constraints: Vec<NamedLocation>,
 }
 
 impl Solution {
     pub fn init() -> Self {
         let mut map = Map::new();
+        let mut constraints = Vec::new();
         for line in read_to_string("inputs/day7.txt").unwrap().lines() {
             let named_location = line.parse::<NamedLocation>().unwrap();
-            map.add(named_location);
+            map.add(named_location.clone());
+            constraints.push(named_location);
         }
 
         Self {
-            map
+            map,
+            constraints,
         }
     }
 
@@ -113,10 +123,56 @@ impl Solution {
         format!("{},{}", shovel.0, shovel.1)
     }
 
-    fn part2(&mut self) {
+    fn part2(&mut self) -> String {
+        let solver = Solver::new();
+        let two = Real::from_rational_str("2", "1").unwrap();
 
+        for NamedLocation { label, location } in &self.constraints {
+            let x = Real::new_const(format!("{label}_x"));
+            let y = Real::new_const(format!("{label}_y"));
+
+            match location {
+                Location::Absolute((px, py)) => {
+                    solver.assert(x.eq(Real::from_rational_str(&px.to_string(), "1").unwrap()));
+                    solver.assert(y.eq(Real::from_rational_str(&py.to_string(), "1").unwrap()));
+                }
+
+                Location::Relative(other, (dx, dy)) => {
+                    let ox = Real::new_const(format!("{other}_x"));
+                    let oy = Real::new_const(format!("{other}_y"));
+
+                    solver.assert(
+                        x.eq(&ox + Real::from_rational_str(&dx.to_string(), "1").unwrap())
+                    );
+                    solver.assert(
+                        y.eq(&oy + Real::from_rational_str(&dy.to_string(), "1").unwrap())
+                    );
+                }
+
+                Location::Between(a, b) => {
+                    let ax = Real::new_const(format!("{a}_x"));
+                    let ay = Real::new_const(format!("{a}_y"));
+                    let bx = Real::new_const(format!("{b}_x"));
+                    let by = Real::new_const(format!("{b}_y"));
+
+                    // 2 * C = A + B
+                    solver.assert((&two * &x).eq(&ax + &bx));
+                    solver.assert((&two * &y).eq(&ay + &by));
+                }
+            }
+        }
+
+        assert_eq!(solver.check(), SatResult::Sat);
+        let model = solver.get_model().unwrap();
+
+        let x = Real::new_const("X_x");
+        let y = Real::new_const("X_y");
+
+        let x_value = model.eval(&x, true).unwrap().approx_f64().round() as i64;
+        let y_value = model.eval(&y, true).unwrap().approx_f64().round() as i64;
+
+        format!("{x_value},{y_value}")
     }
-
     pub fn solve(&mut self) {
         println!("========= DAY 7 ========");
         print!("Solving part 1: ");
@@ -132,7 +188,7 @@ impl Solution {
         let start = std::time::Instant::now();
         let part2 = self.part2();
         let part2_time = start.elapsed();
-        println!("{:?} (took {:?})", part2, part2_time);
+        println!("{} (took {:?})", part2, part2_time);
         println!();
     }
 }
