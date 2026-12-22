@@ -5,7 +5,9 @@ use std::io::{self, Write};
 use itertools::Itertools;
 
 pub struct Solution {
-    lines: Vec<String>,
+    seed: String,
+    start: usize, 
+    length: usize
 }
 
 impl Solution {
@@ -16,16 +18,38 @@ impl Solution {
         }
 
         Self {
-            lines,
+            seed: lines[0].strip_prefix("Seed: ").unwrap().to_string(),
+            start: lines[1].strip_prefix("Password start: ").unwrap().parse::<usize>().unwrap(),
+            length: lines[2].strip_prefix("Password length: ").unwrap().parse::<usize>().unwrap(),
         }
     }
 
-    fn part1(&mut self) {
-
+    pub fn naive_step(current: &mut String, n: usize) {
+        let slice = current[(n-1)..(2*n-1)].to_string();
+        current.extend(slice.chars().rev());
     }
 
-    fn part2(&mut self) {
+    fn part1(&mut self) -> String {
+        let mut step = 1;
+        let mut current = self.seed.clone();
+        while current.len() < self.start + self.length {
+            Self::naive_step(&mut current, step);
+            // println!("Step {step}: {current}");
+            step += 1;
+        }
+        current[(self.start-1)..(self.start+self.length-1)].to_string()
+    }
 
+    fn part2(&mut self) -> String {
+        let start = self.start + 100000000000000;
+        let mut step = 1;
+        let mut current = self.seed.clone();
+        while current.len() < start + self.length {
+            Self::naive_step(&mut current, step);
+            // println!("Step {step}: {current}");
+            step += 1;
+        }
+        current[(start-1)..(start+self.length-1)].to_string()
     }
 
     pub fn solve(&mut self) {
