@@ -3,6 +3,7 @@ use std::io::{self, Write};
 
 #[allow(unused_imports)]
 use itertools::Itertools;
+use num::integer::Roots;
 
 pub struct Solution {
     seed: String,
@@ -34,22 +35,46 @@ impl Solution {
         let mut current = self.seed.clone();
         while current.len() < self.start + self.length {
             Self::naive_step(&mut current, step);
-            // println!("Step {step}: {current}");
             step += 1;
         }
         current[(self.start-1)..(self.start+self.length-1)].to_string()
     }
 
-    fn part2(&mut self) -> String {
-        let start = self.start + 100000000000000;
-        let mut step = 1;
-        let mut current = self.seed.clone();
-        while current.len() < start + self.length {
-            Self::naive_step(&mut current, step);
-            // println!("Step {step}: {current}");
-            step += 1;
+    pub fn length_at_step(&self, step: i64) -> i64 {
+        self.seed.len() as i64 + step * (step - 1) / 2
+    }
+
+    pub fn find_step(&self, position: i64) -> i64 {
+        // We have L0 + (k-1)(k-2)/2 < position <= L0 + k(k-1)/2
+        // Quadratic formula, that we can solve to get
+        // step = ceil((-1+sqrt(1+8(position-L0)))  / 2)
+        let n = (position - self.seed.len() as i64) as f64;
+        (((1.0 + 8.0 * n).sqrt() - 1.0) / 2.0).ceil() as i64
+    }
+
+    pub fn find_char_for(&self, position: i64) -> &str {
+        if position <= self.seed.len() as i64 {
+            let k = position as usize - 1;
+            return &self.seed[k..(k+1)];
         }
-        current[(start-1)..(start+self.length-1)].to_string()
+
+        // At step n, the letter at offset k comes from position 2N-k
+        // So we can find the step that generates position 2N-k and start again ? 
+        // What about the fact that the password is 16 chars ?
+        // Well... we might just do it for each letter, one after the other ? 
+        // Might be the simplest way
+        let step = self.find_step(position);
+        let offset = position - self.length_at_step(step);
+        return self.find_char_for(2 * step - offset);
+    }
+
+    fn part2(&mut self) -> String {
+        let mut result = String::new();
+        let start = self.start as i64 + 100_000_000_000_000;
+        for target in start..(start + self.length as i64) {
+            result.push_str(self.find_char_for(target));
+        }
+        result
     }
 
     pub fn solve(&mut self) {
